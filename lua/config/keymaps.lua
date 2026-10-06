@@ -166,8 +166,8 @@ vim.keymap.set("n", "<leader>nh", function()
 end)
 
 vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, opts)
-vim.keymap.set("n", "]e", function() vim.diagnostic.goto_next({ severity = vim.diagnostic.severity.ERROR }) end, opts)
-vim.keymap.set("n", "[e", function() vim.diagnostic.goto_prev({ severity = vim.diagnostic.severity.ERROR }) end, opts)
+vim.keymap.set("n", "]e", function() vim.diagnostic.jump({ severity = vim.diagnostic.severity.ERROR }, "next") end, opts)
+vim.keymap.set("n", "[e", function() vim.diagnostic.jump({ severity = vim.diagnostic.severity.ERROR }, "prev") end, opts)
 
 vim.keymap.set("n", "x", "\"_x", opts) -- 在 normal 模式下按 x 删除字符但不复制到剪贴板
 

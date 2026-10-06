@@ -101,7 +101,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end
 
     map('<leader>rn', vim.lsp.buf.rename, "Rename")
-    map('gd', vim.lsp.buf.declaration, "Go to Declaration")
+    map('gd', vim.lsp.buf.definition, "Go to Definition")
     map('gt', vim.lsp.buf.type_definition, "Go to Type Definition")
     map('gr', vim.lsp.buf.references, "References")
     map('<leader>th', function()

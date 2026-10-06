@@ -163,7 +163,30 @@ return {
         timeout_ms = nil,
       },
       servers = {
-        rust_analyzer = {},
+        rust_analyzer = {
+          settings = {
+            ['rust-analyzer'] = {
+              -- 让 rust-analyzer 监听 Cargo.toml/Cargo.lock 的变化
+              -- 这样 cargo add / cargo rm 之后会自动触发 workspace 重新加载
+              files = {
+                watchers = { 'Cargo.toml', 'Cargo.lock' },
+              },
+              -- 启用 build script 分析（build.rs 里的宏展开需要）
+              cargo = {
+                buildScripts = {
+                  enable = true,
+                },
+              },
+              -- 默认开 inlay hints（类型/参数提示）
+              inlayHints = {
+                enable = true,
+                parameterHints = true,
+                typeHints = true,
+                chainingHints = true,
+              },
+            },
+          },
+        },
         ts_ls = {
           settings = {
             javascript = {
