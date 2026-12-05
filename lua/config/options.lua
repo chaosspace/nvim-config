@@ -1,6 +1,8 @@
 vim.opt.clipboard = 'unnamedplus' -- use system clipboard
 vim.opt.completeopt = { 'menu', 'menuone', 'noselect' }
 vim.opt.mouse = 'a' -- allow the mouse to be used in Nvim
+vim.opt.undofile = true -- 持久化撤销，重新打开文件仍可撤销
+vim.opt.updatetime = 250 -- 加快 CursorHold 触发（同词高亮、gitsigns 等）
 
 -- 禁用不需要的内置插件
 vim.g.loaded_matchit = 1  -- 禁用 matchit.vim
