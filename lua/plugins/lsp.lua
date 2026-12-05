@@ -166,13 +166,13 @@ return {
         rust_analyzer = {
           settings = {
             ['rust-analyzer'] = {
-              -- 让 rust-analyzer 监听 Cargo.toml/Cargo.lock 的变化
-              -- 这样 cargo add / cargo rm 之后会自动触发 workspace 重新加载
+              -- Windows 下由 rust-analyzer 直接监听，避免客户端漏报外部 Cargo 变更。
               files = {
-                watchers = { 'Cargo.toml', 'Cargo.lock' },
+                watcher = vim.fn.has('win32') == 1 and 'server' or 'client',
               },
               -- 启用 build script 分析（build.rs 里的宏展开需要）
               cargo = {
+                autoreload = true,
                 buildScripts = {
                   enable = true,
                 },
@@ -266,16 +266,17 @@ return {
         capabilities = cmp_nvim_lsp.default_capabilities(capabilities)
       end
 
-      local function setup(server)
-        local server_opts = servers[server] or {}
-        server_opts.capabilities = capabilities
-        require('lspconfig')[server].setup(server_opts)
+      -- 先注册所有自定义配置，再由 Mason v2 启用已安装的服务器。
+      for server, server_opts in pairs(servers) do
+        local config = vim.deepcopy(server_opts)
+        config.capabilities = vim.tbl_deep_extend('force', {}, capabilities, opts.capabilities or {}, config.capabilities or {})
+        vim.lsp.config(server, config)
       end
 
       local mlsp = require('mason-lspconfig')
       mlsp.setup({
         ensure_installed = vim.tbl_keys(servers),
-        handlers = { setup },
+        automatic_enable = true,
       })
     end,
   },

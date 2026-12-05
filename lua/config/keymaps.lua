@@ -9,33 +9,27 @@ local function switch_to_buffer()
   local char = vim.fn.getchar()
   local num = type(char) == "number" and tonumber(vim.fn.nr2char(char)) or tonumber(char)
 
-  -- 获取所有buffer
-  local bufs = vim.fn.getbufinfo({ buflisted = 1 })
-  if #bufs == 0 then
-    vim.notify('没有打开的 buffer', vim.log.levels.WARN)
-    return
-  end
-  local buf_ids = {}
-
-  for _, buf in ipairs(bufs) do
-    table.insert(buf_ids, buf.bufnr)
-  end
-  table.sort(buf_ids)
-
-
   if not num or num < 1 or num > 9 then
     vim.notify('请输入数字 1 - 9', vim.log.levels.WARN)
     return
   end
 
-  if num > #buf_ids then
-    vim.notify('Buffer ' .. num .. ' 不存在 (当前只有 ' .. #buf_ids .. ' 个buffer)', vim.log.levels.WARN)
+  local loaded, bufferline = pcall(require, 'bufferline')
+  if not loaded then
+    vim.notify('bufferline 尚未加载，无法按可见顺序切换', vim.log.levels.WARN)
     return
   end
-  local target_buf = buf_ids[num]
-  local ok, _ = pcall(vim.cmd, 'buffer ' .. target_buf)
+
+  -- exec 按可见位置取元素；不使用 bufnr 排序或越界回退。
+  local target_buf
+  bufferline.exec(num, function(element) target_buf = element.id end)
+  if not target_buf then
+    vim.notify('可见 Buffer ' .. num .. ' 不存在', vim.log.levels.WARN)
+    return
+  end
+  local ok, err = pcall(vim.api.nvim_set_current_buf, target_buf)
   if not ok then
-    vim.notify('Buffer ' .. num .. ' 不存在', vim.log.levels.ERROR)
+    vim.notify(tostring(err), vim.log.levels.WARN)
   end
 end
 
@@ -78,21 +72,45 @@ vim.keymap.set('n', '<leader>tr', '<cmd>NvimTreeToggle<CR>', { noremap = true, s
 vim.keymap.set('n', '<leader>bn', '<cmd>bnext<CR>', { noremap = true, silent = true, desc = '下一个缓冲区' })
 vim.keymap.set('n', '<leader>bp', '<cmd>bprevious<CR>', { noremap = true, silent = true, desc = '上一个缓冲区' })
 vim.keymap.set('n', '<leader>bd', function()
-  -- 先获取当前 buffer 编号
   local current_buf = vim.api.nvim_get_current_buf()
-  -- 关闭当前 buffer（bdelete! 强制关闭，不提示）
-  vim.cmd("bdelete! " .. current_buf)
-  -- 自动切换到上一个 buffer（避免关闭后无窗口）
-  vim.cmd("bprevious")
+  if vim.bo[current_buf].modified then
+    vim.notify('当前缓冲区有未保存修改，请先保存后再关闭', vim.log.levels.WARN)
+    return
+  end
+  -- 交给 Neovim 选择关闭后的缓冲区，不额外跳转。
+  local ok, err = pcall(vim.api.nvim_buf_delete, current_buf, { force = false })
+  if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
 end, { noremap = true, silent = true, desc = '删除当前缓冲区' })
 vim.keymap.set('n', '<leader>ba', switch_to_buffer, { noremap = true, silent = true, desc = '切换到指定缓冲区' })
+-- 文件摆放与 Vim 方向键一致：h 左、j 下、k 上、l 右。
+local buffer_directions = {
+  h = { side = 'left', label = '左侧' },
+  j = { side = 'down', label = '下方' },
+  k = { side = 'up', label = '上方' },
+  l = { side = 'right', label = '右侧' },
+}
+for key, placement in pairs(buffer_directions) do
+  local side = placement.side
+  vim.keymap.set('n', '<leader>b' .. key, function()
+    require('config.buffer_placement').place(side)
+  end, { desc = '当前文件放' .. placement.label .. '，与上一文件对照' })
+end
 vim.keymap.set('n', '<leader>boc', function ()
   local current_buf = vim.api.nvim_get_current_buf()
-  local bufs = vim.api.nvim_list_bufs()
-  for _, buf in ipairs(bufs) do
-    if buf ~= current_buf and vim.api.nvim_buf_is_loaded(buf) then
-      vim.cmd("bdelete! " ..  buf)
+  local skipped = 0
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    -- 仅关闭普通、已列出的文件缓冲区，保留终端和插件面板。
+    if buf ~= current_buf and vim.bo[buf].buflisted and vim.bo[buf].buftype == '' then
+      if vim.bo[buf].modified then
+        skipped = skipped + 1
+      else
+        local ok, err = pcall(vim.api.nvim_buf_delete, buf, { force = false })
+        if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+      end
     end
+  end
+  if skipped > 0 then
+    vim.notify('已保留 ' .. skipped .. ' 个有未保存修改的缓冲区', vim.log.levels.WARN)
   end
 end, { noremap = true, silent = true, desc = '只保留当前缓冲区' })
 
@@ -112,11 +130,19 @@ vim.keymap.set('n', '<leader>se', '<C-w>=', opts) -- 使所有窗口等宽等高
 vim.keymap.set('n', '<leader>sc', '<C-w>c', opts) -- 关闭当前窗口
 vim.keymap.set('n', '<leader>so', '<C-w>o', opts) -- 关闭其他窗口
 
--- 窗口大小调整
-vim.keymap.set('n', '<UP>', ':resize +2<CR>', opts) -- 增加窗口高度
-vim.keymap.set('n', '<DOWN>', ':resize -2<CR>', opts) -- 减少窗口高度
-vim.keymap.set('n', '<LEFT>', ':vertical resize -2<CR>', opts) -- 减少窗口宽度
-vim.keymap.set('n', '<RIGHT>', ':vertical resize +2<CR>', opts) -- 增加窗口宽度
+-- 调整窗口尺寸；视口保持由原生 splitkeep=topline 处理。
+local resize_keys = {
+  ['<Up>'] = { 'resize +2', '增加当前窗口高度' },
+  ['<Down>'] = { 'resize -2', '减少当前窗口高度' },
+  ['<Left>'] = { 'vertical resize -2', '减少当前窗口宽度' },
+  ['<Right>'] = { 'vertical resize +2', '增加当前窗口宽度' },
+}
+for key, spec in pairs(resize_keys) do
+  local command = spec[1]
+  vim.keymap.set('n', key, function()
+    vim.cmd(command)
+  end, { silent = true, desc = spec[2] })
+end
 
 -- 标签页
 vim.keymap.set('n', '<leader>to', ':tabnew<CR>', opts) -- 打开新的标签页
@@ -166,8 +192,8 @@ vim.keymap.set("n", "<leader>nh", function()
 end)
 
 vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, opts)
-vim.keymap.set("n", "]e", function() vim.diagnostic.jump({ severity = vim.diagnostic.severity.ERROR }, "next") end, opts)
-vim.keymap.set("n", "[e", function() vim.diagnostic.jump({ severity = vim.diagnostic.severity.ERROR }, "prev") end, opts)
+vim.keymap.set("n", "]e", function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR }) end, opts)
+vim.keymap.set("n", "[e", function() vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR }) end, opts)
 
 vim.keymap.set("n", "x", "\"_x", opts) -- 在 normal 模式下按 x 删除字符但不复制到剪贴板
 

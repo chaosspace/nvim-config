@@ -5,6 +5,27 @@ return {
     cmd = "Telescope",
     config = function()
       local telescope = require("telescope")
+      -- 在 ripgrep 扫描阶段排除噪声，避免遍历依赖后才过滤结果。
+      local ignored_dirs = {
+        ".git", "node_modules", ".venv", "venv", "vendor",
+        "target", "dist", "build", "__pycache__", ".next", ".nuxt", "coverage",
+      }
+      local ignored_files = {
+        "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock",
+        "bun.lock", "bun.lockb", "Cargo.lock", "composer.lock", "poetry.lock",
+        "uv.lock", "Pipfile.lock", "Gemfile.lock",
+      }
+      local search_args = { "--hidden" }
+      local ignore_patterns = { "%.o$", "%.pyc$", "%.class$" }
+      for _, dir in ipairs(ignored_dirs) do
+        vim.list_extend(search_args, { "--glob", "!**/" .. dir .. "/**" })
+        ignore_patterns[#ignore_patterns + 1] = dir:gsub("%.", "%%.") .. "[/\\]"
+      end
+      for _, name in ipairs(ignored_files) do
+        vim.list_extend(search_args, { "--glob", "!**/" .. name })
+        ignore_patterns[#ignore_patterns + 1] = name:gsub("([%.%-])", "%%%1") .. "$"
+      end
+      local find_command = vim.list_extend({ "rg", "--files" }, vim.deepcopy(search_args))
       telescope.setup({
         defaults = {
           sorting_strategy = "ascending",
@@ -16,18 +37,8 @@ return {
             width = 0.87,
             height = 0.80,
           },
-          file_ignore_patterns = {
-            "node_modules",
-            ".git/",
-            ".venv",
-            "target/",
-            "dist/",
-            "build/",
-            "__pycache__/",
-            "%.o$",
-            "%.pyc$",
-            "%.class$",
-          },
+          -- 不全局过滤，避免隐藏 LSP 引用或手动打开的依赖文件。
+          file_ignore_patterns = {},
           mappings = {
             i = {
               ["<C-j>"] = "move_selection_next",
@@ -39,11 +50,23 @@ return {
         pickers = {
           find_files = {
             hidden = true,
+            find_command = find_command,
+            file_ignore_patterns = ignore_patterns,
           },
           live_grep = {
+            file_ignore_patterns = ignore_patterns,
             additional_args = function()
-              return { "--hidden" }
+              return vim.deepcopy(search_args)
             end,
+          },
+          grep_string = {
+            file_ignore_patterns = ignore_patterns,
+            additional_args = function()
+              return vim.deepcopy(search_args)
+            end,
+          },
+          oldfiles = {
+            file_ignore_patterns = ignore_patterns,
           },
         },
         extensions = {
@@ -184,10 +207,7 @@ return {
     "rcarriga/nvim-notify",
     lazy = true,
     config = function()
-      require("notify").setup({
-        stages = "fade",
-        timeout = 3000,
-      })
+      require("config.notification_style").setup()
     end,
   },
   {

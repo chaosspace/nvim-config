@@ -12,6 +12,7 @@ vim.opt.relativenumber = true -- add numbers to each line on the left side
 vim.opt.cursorline = true -- highlight cursor line underneath the cursor horizontally
 vim.opt.splitbelow = true -- open new vertical split bottom
 vim.opt.splitright = true -- open new horizontal splits right
+vim.opt.splitkeep = 'topline' -- 缩放和分屏时保持原顶行，避免 Terminal 视口漂移
 
 
 -- Searching

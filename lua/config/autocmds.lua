@@ -12,15 +12,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
--- resize splits if window got resized
-vim.api.nvim_create_autocmd({ "VimResized" }, {
-  group = augroup("resize_splits"),
-  callback = function()
-    local current_tab = vim.fn.tabpagenr()
-    vim.cmd("tabdo wincmd =")
-    vim.cmd("tabnext " .. current_tab)
-  end,
-})
+-- 不在 VimResized 时强制均分，保留手动调整；需要均分时使用 <leader>se。
 
 -- Shared indentation overrides
 vim.api.nvim_create_autocmd("FileType", {
@@ -102,8 +94,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
     map('<leader>rn', vim.lsp.buf.rename, "Rename")
     map('gd', vim.lsp.buf.definition, "Go to Definition")
-    map('gt', vim.lsp.buf.type_definition, "Go to Type Definition")
-    map('gr', vim.lsp.buf.references, "References")
+    map('grt', vim.lsp.buf.type_definition, "Go to Type Definition")
+    map('grr', vim.lsp.buf.references, "References")
     map('<leader>th', function()
       vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
     end, "Toggle Inlay Hints")
