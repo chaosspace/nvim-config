@@ -2,8 +2,6 @@ local function augroup(name)
   return vim.api.nvim_create_augroup("lazyvim_" .. name, { clear = true })
 end
 
-local rustfmt_running = {}
-
 -- Highlight on yank
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = augroup("highlight_yank"),
@@ -26,48 +24,7 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- Rust format after save with tab_spaces=2 without blocking the write.
-vim.api.nvim_create_autocmd("BufWritePost", {
-  group = augroup("rust_format"),
-  pattern = "*.rs",
-  callback = function(event)
-    if vim.fn.executable("rustfmt") == 0 then return end
-    local buf = event.buf
-    if rustfmt_running[buf] then return end
-    local file = vim.api.nvim_buf_get_name(buf)
-    if file == "" then return end
-
-    local changedtick = vim.api.nvim_buf_get_changedtick(buf)
-    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-    local content = table.concat(lines, "\n") .. "\n"
-
-    rustfmt_running[buf] = true
-    vim.system({ "rustfmt", "--config", "tab_spaces=2", "--emit", "stdout" }, {
-      stdin = content,
-      text = true,
-    }, vim.schedule_wrap(function(result)
-      rustfmt_running[buf] = nil
-      if result.code ~= 0 or not result.stdout or result.stdout == content then return end
-      if not vim.api.nvim_buf_is_valid(buf) then return end
-      if vim.api.nvim_buf_get_changedtick(buf) ~= changedtick or vim.bo[buf].modified then return end
-
-      local view
-      if buf == vim.api.nvim_get_current_buf() then
-        view = vim.fn.winsaveview()
-      end
-
-      local new_lines = vim.split(result.stdout:gsub("\n$", ""), "\n")
-      vim.api.nvim_buf_set_lines(buf, 0, -1, false, new_lines)
-      vim.api.nvim_buf_call(buf, function()
-        vim.cmd("silent noautocmd write")
-      end)
-
-      if view and buf == vim.api.nvim_get_current_buf() then
-        vim.fn.winrestview(view)
-      end
-    end))
-  end,
-})
+-- Rust 等语言的保存格式化已统一交由 conform.nvim（lua/plugins/format.lua）处理。
 
 -- Auto create dir when saving a file, in case some intermediate directory does not exist
 vim.api.nvim_create_autocmd({ "BufWritePre" }, {
