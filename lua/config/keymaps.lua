@@ -169,9 +169,14 @@ vim.keymap.set('n', '<leader>fw', ':Telescope grep_string<CR>', { desc = 'Telesc
 vim.keymap.set('n', '<leader>pl', '<cmd>Lazy profile<CR>', { noremap = true, silent = true, desc = '插件性能分析' })
 vim.keymap.set('n', '<leader>pp', function()
   local plugins = require("lazy").plugins()
-  local count = 0
-  for _ in pairs(plugins) do count = count + 1 end
-  print("已加载 " .. count .. " 个插件")
+  local loaded, total = 0, 0
+  for _, plugin in pairs(plugins) do
+    total = total + 1
+    if plugin._.loaded then
+      loaded = loaded + 1
+    end
+  end
+  print("已加载 " .. loaded .. " / " .. total .. " 个插件")
 end, { noremap = true, silent = true, desc = '显示插件数量' })
 
 -- overseer 任务运行
@@ -181,7 +186,7 @@ vim.keymap.set('n', '<leader>ok', '<cmd>OverseerQuickAction<CR>', { noremap = tr
 
 -- Terminal mode - 退出 terminal 并关闭 overseer 面板
 vim.keymap.set('t', 'jk', '<C-\\><C-n>', opts) -- 在 terminal 模式下按 jk 退出到 normal 模式
-vim.keymap.set('t', 'qq', '<C-\\><C-n>', opts) -- 在 terminal 模式下按 jk 退出到 normal 模式
+vim.keymap.set('t', 'qq', '<C-\\><C-n>', opts) -- 在 terminal 模式下按 qq 退出到 normal 模式
 
 -- 9. notice history
 vim.keymap.set("n", "<leader>nl", function()
@@ -209,7 +214,7 @@ vim.keymap.set("v", "<S-Tab>", "<gv", opts) -- Shift+Tab 减少缩进
 -- Command --
 -------------
 
--- 搜索计数（先 /搜索内容，再按 <leader>sm 统计匹配数量）
+-- 搜索计数（先 /搜索内容，再按 <leader>sn 统计匹配数量）
 vim.keymap.set('n', '<leader>sn', '<Cmd>%s///gn<CR>', { noremap = true, silent = true, desc = '统计搜索匹配数量' })
 vim.keymap.set('n', '<leader>/', '<cmd>nohlsearch<CR>', { desc = '清除搜索高亮' })
 

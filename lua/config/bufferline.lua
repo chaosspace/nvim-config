@@ -14,8 +14,10 @@ require("bufferline").setup({
     show_tab_indicators = true,    -- 显示标签指示器
     persist_buffer_sort = true,    -- 持久化缓冲区排序
     always_show_bufferline = true, -- 始终显示 bufferline
-    diagnostics = "none",          -- 不显示诊断信息
-    diagnostics_update_in_insert = false, -- 插入模式下不更新诊断
+    diagnostics = false,           -- 不在标签上显示诊断信息（由右侧 custom_areas 汇总显示）
+    indicator = {
+      style = "underline",         -- 当前 buffer 用下划线
+    },
     hover = {                      -- 悬浮提示
       enabled = true,
       delay = 200,
@@ -28,10 +30,6 @@ require("bufferline").setup({
         text_align = "left",
         separator = true,
       },
-    },
-    view = {
-      underline_enabled = true,         -- 当前 buffer 用下划线
-      underline_hover_color = "auto",
     },
     custom_areas = {
       right = function()
@@ -65,19 +63,19 @@ require("bufferline").setup({
     },
     -- 非活动标签：去掉圆角
     background = {
-      guifg = "#565f89",
-      guibg = "#1f2335",
+      fg = "#565f89",
+      bg = "#1f2335",
     },
     -- 当前标签：明显区分（背景对比 + 蓝色文字 + 斜体）
     buffer_selected = {
       bold = true,
-      guifg = "#7aa2f7",
-      guibg = "#414868",
+      fg = "#7aa2f7",
+      bg = "#414868",
       italic = true,
     },
     -- 修改过的 buffer（用 modified indicator）
     modified = {
-      guifg = "#e0af68",
+      fg = "#e0af68",
     },
   },
 })

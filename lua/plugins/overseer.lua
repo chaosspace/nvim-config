@@ -1,11 +1,16 @@
 return {
   "stevearc/overseer.nvim",
   cmd = { "OverseerRun", "OverseerToggle", "OverseerQuickAction" },
-  opts = {
-    tasks = {
+  opts = {},
+  config = function(_, opts)
+    local overseer = require("overseer")
+    overseer.setup(opts)
+
+    local templates = {
       -- TypeScript/JavaScript (使用 bun)
-      ["typescript:run"] = {
+      {
         name = "TypeScript: Run",
+        condition = { filetype = { "typescript", "typescriptreact" } },
         builder = function()
           return {
             cmd = { "bun", "run", vim.fn.expand("%") },
@@ -14,8 +19,9 @@ return {
           }
         end,
       },
-      ["javascript:run"] = {
+      {
         name = "JavaScript: Run",
+        condition = { filetype = { "javascript", "javascriptreact" } },
         builder = function()
           return {
             cmd = { "bun", "run", vim.fn.expand("%") },
@@ -24,8 +30,9 @@ return {
           }
         end,
       },
-      ["typescript:build"] = {
+      {
         name = "TypeScript: Build",
+        condition = { filetype = { "typescript", "typescriptreact" } },
         builder = function()
           return {
             cmd = { "bun", "build", "--bun", vim.fn.expand("%"), "-o", vim.fn.expand("%:t:r") },
@@ -35,8 +42,9 @@ return {
         end,
       },
       -- Go
-      ["go:run"] = {
+      {
         name = "Go: Run",
+        condition = { filetype = { "go" } },
         builder = function()
           return {
             cmd = { "go", "run", "." },
@@ -45,8 +53,9 @@ return {
           }
         end,
       },
-      ["go:build"] = {
+      {
         name = "Go: Build",
+        condition = { filetype = { "go" } },
         builder = function()
           return {
             cmd = { "go", "build", "-o", vim.fn.expand("%:t:r"), "." },
@@ -55,8 +64,9 @@ return {
           }
         end,
       },
-      ["go:test"] = {
+      {
         name = "Go: Test",
+        condition = { filetype = { "go" } },
         builder = function()
           return {
             cmd = { "go", "test", "./..." },
@@ -66,8 +76,9 @@ return {
         end,
       },
       -- Rust
-      ["rust:run"] = {
+      {
         name = "Rust: Run",
+        condition = { filetype = { "rust" } },
         builder = function()
           return {
             cmd = { "cargo", "run" },
@@ -76,8 +87,9 @@ return {
           }
         end,
       },
-      ["rust:build"] = {
+      {
         name = "Rust: Build",
+        condition = { filetype = { "rust" } },
         builder = function()
           return {
             cmd = { "cargo", "build" },
@@ -86,8 +98,9 @@ return {
           }
         end,
       },
-      ["rust:test"] = {
+      {
         name = "Rust: Test",
+        condition = { filetype = { "rust" } },
         builder = function()
           return {
             cmd = { "cargo", "test" },
@@ -97,8 +110,9 @@ return {
         end,
       },
       -- Lua
-      ["lua:run"] = {
+      {
         name = "Lua: Run",
+        condition = { filetype = { "lua" } },
         builder = function()
           return {
             cmd = { "lua", vim.fn.expand("%") },
@@ -107,6 +121,10 @@ return {
           }
         end,
       },
-    },
-  },
+    }
+
+    for _, template in ipairs(templates) do
+      overseer.register_template(template)
+    end
+  end,
 }

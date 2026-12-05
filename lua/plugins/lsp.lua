@@ -21,6 +21,7 @@ return {
     event = 'InsertEnter',
     dependencies = {
       'hrsh7th/cmp-nvim-lsp',
+      'saadparwaiz1/cmp_luasnip',
       'hrsh7th/cmp-buffer',
       'hrsh7th/cmp-path',
     },
@@ -136,7 +137,6 @@ return {
     dependencies = { 'williamboman/mason-lspconfig.nvim' },
     opts = {
       diagnostics = {
-        signs = true,
         underline = true,
         update_in_insert = false,
         virtual_text = {
@@ -238,7 +238,7 @@ return {
               runtime = { version = 'LuaJIT' },
               diagnostics = { disable = { 'missing-fields' } },
               workspace = {
-                library = vim.api.nvim_get_runtime_file('', true),
+                library = { vim.env.VIMRUNTIME },
                 checkThirdParty = false,
               },
               telemetry = { enable = false },
@@ -249,12 +249,6 @@ return {
       setup = {},
     },
     config = function(_, opts)
-      -- Setup diagnostics signs
-      for name, icon in pairs(opts.diagnostics.signs.text) do
-        name = 'DiagnosticSign' .. name
-        vim.fn.sign_define(name, { text = icon, texthl = name, numhl = '' })
-      end
-
       vim.diagnostic.config(vim.deepcopy(opts.diagnostics))
 
       -- Setup LSP servers

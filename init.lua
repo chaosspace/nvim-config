@@ -1,8 +1,6 @@
 require('config.options')
 require('config.keymaps')
 require("config.lazy")
-require("config.theme")
 require("config.autocmds")
-require("config.bufferline")
 require("config.makeprg")
 require("config.folding")

@@ -3,6 +3,7 @@ return {
   {
     "nvim-telescope/telescope.nvim",
     cmd = "Telescope",
+    dependencies = { "nvim-lua/plenary.nvim" },
     config = function()
       local telescope = require("telescope")
       -- 在 ripgrep 扫描阶段排除噪声，避免遍历依赖后才过滤结果。
@@ -67,11 +68,6 @@ return {
           },
           oldfiles = {
             file_ignore_patterns = ignore_patterns,
-          },
-        },
-        extensions = {
-          ['ui-select'] = {
-            require('telescope.themes').get_dropdown(),
           },
         },
       })
@@ -156,6 +152,7 @@ return {
   -- 重新打开文件时恢复上次位置
   {
     "nxhung2304/lastplace.nvim",
+    event = "BufReadPre",
     opts = {},
   },
   -- 折叠标记显示在 sign column

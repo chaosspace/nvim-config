@@ -27,6 +27,11 @@ if vim.fn.has("nvim-0.12") == 1 then
 end
 
 require("nvim-treesitter.configs").setup({
+  -- 性能优化：不自动安装 parser，按需使用 :TSInstall 手动安装
+  ensure_installed = {},
+  sync_install = false,
+  auto_install = false,
+  ignore_install = {},
   highlight = { enable = true },
   indent = { enable = false },
   incremental_selection = { enable = true },

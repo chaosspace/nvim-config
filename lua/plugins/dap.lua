@@ -42,7 +42,7 @@ return {
 
       -- ==================== DAP UI 配置 ====================
       dapui.setup({
-        icons = { expanded = '', collapsed = '', current_frame = '' },
+        icons = { expanded = '▾', collapsed = '▸', current_frame = '▸' },
         mappings = {
           expand = { '<CR>', '<2-LeftMouse>' },
           open = 'o',
@@ -77,15 +77,15 @@ return {
           enabled = vim.fn.has('nvim-0.8') == 1,
           element = 'repl',
           icons = {
-            pause = '',
-            play = '',
-            step_into = '',
-            step_over = '',
-            step_out = '',
-            step_back = '',
-            run_last = '',
-            terminate = '',
-            disconnect = '',
+            pause = '⏸',
+            play = '▶',
+            step_into = '⏎',
+            step_over = '⏭',
+            step_out = '⏮',
+            step_back = 'b',
+            run_last = '▶▶',
+            terminate = '⏹',
+            disconnect = '⏏',
           },
         },
         floating = {
@@ -130,31 +130,19 @@ return {
       })
 
       -- ==================== Rust 调试配置 ====================
-      -- codelldb 配置
-      dap.adapters.codelldb = {
-        type = 'server',
-        port = '${port}',
-        executable = {
-          -- Mason 安装的 codelldb 路径
-          command = vim.fn.stdpath('data') .. '/mason/bin/codelldb',
-          args = { '--port', '${port}' },
-        },
-      }
-
+      -- codelldb 适配器由 mason-nvim-dap 自动注册（含 Windows 下的 exepath 与 detached = false）
       dap.configurations.rust = {
         {
           name = 'Launch',
           type = 'codelldb',
           request = 'launch',
           program = function()
-            -- 自动构建并选择二进制文件
-            vim.fn.jobstart('cargo build', {
-              on_exit = function(_, code)
-                if code ~= 0 then
-                  vim.notify('Build failed!', vim.log.levels.ERROR)
-                end
-              end,
-            })
+            -- 同步构建，避免编译未完成时就启动旧二进制
+            vim.notify('正在执行 cargo build...', vim.log.levels.INFO)
+            local out = vim.fn.system({ 'cargo', 'build' })
+            if vim.v.shell_error ~= 0 then
+              vim.notify('Build failed:\n' .. out, vim.log.levels.ERROR)
+            end
             return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/target/debug/', 'file')
           end,
           cwd = '${workspaceFolder}',
@@ -198,11 +186,11 @@ return {
       end
 
       -- ==================== 断点样式 ====================
-      vim.fn.sign_define('DapBreakpoint', { text = ' ', texthl = 'DapBreakpoint', linehl = '', numhl = '' })
-      vim.fn.sign_define('DapBreakpointCondition', { text = ' ', texthl = 'DapBreakpointCondition', linehl = '', numhl = '' })
-      vim.fn.sign_define('DapLogPoint', { text = ' ', texthl = 'DapLogPoint', linehl = '', numhl = '' })
-      vim.fn.sign_define('DapStopped', { text = ' ', texthl = 'DapStopped', linehl = 'DapStoppedLine', numhl = '' })
-      vim.fn.sign_define('DapBreakpointRejected', { text = ' ', texthl = 'DapBreakpointRejected', linehl = '', numhl = '' })
+      vim.fn.sign_define('DapBreakpoint', { text = '●', texthl = 'DapBreakpoint', linehl = '', numhl = '' })
+      vim.fn.sign_define('DapBreakpointCondition', { text = '◆', texthl = 'DapBreakpointCondition', linehl = '', numhl = '' })
+      vim.fn.sign_define('DapLogPoint', { text = '◉', texthl = 'DapLogPoint', linehl = '', numhl = '' })
+      vim.fn.sign_define('DapStopped', { text = '▶', texthl = 'DapStopped', linehl = 'DapStoppedLine', numhl = '' })
+      vim.fn.sign_define('DapBreakpointRejected', { text = '○', texthl = 'DapBreakpointRejected', linehl = '', numhl = '' })
 
       -- 高亮颜色
       vim.api.nvim_set_hl(0, 'DapBreakpoint', { fg = '#f38ba8' })

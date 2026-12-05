@@ -1,5 +1,3 @@
-vim.cmd.colorscheme "tokyonight-moon"
-
 require('lualine').setup({
   options = {
     component_separators = { left = '»', right = '«'},
