@@ -69,8 +69,6 @@ vim.g.maplocalleader = ' '  -- 局部 Leader 键（用于缓冲区相关操作�
 vim.keymap.set('n', '<leader>tr', '<cmd>NvimTreeToggle<CR>', { noremap = true, silent = true, desc = '切换文件树' })
 
 -- 缓冲区操作
-vim.keymap.set('n', '<leader>bn', '<cmd>bnext<CR>', { noremap = true, silent = true, desc = '下一个缓冲区' })
-vim.keymap.set('n', '<leader>bp', '<cmd>bprevious<CR>', { noremap = true, silent = true, desc = '上一个缓冲区' })
 vim.keymap.set('n', '<leader>bd', function()
   local current_buf = vim.api.nvim_get_current_buf()
   if vim.bo[current_buf].modified then
